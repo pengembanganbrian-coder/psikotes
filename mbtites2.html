@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tes MBTI Online</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); line-height: 1.6; padding: 20px; }
+        .wrapper { max-width: 800px; margin: 0 auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 5px; }
+        .instruction { background: #eff6ff; border-left: 4px solid var(--primary); padding: 15px; margin-bottom: 30px; font-size: 14px; border-radius: 4px; }
+        .q-row { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; border-bottom: 1px solid #f1f5f9; transition: 0.3s; }
+        .q-row:hover { background-color: #fdfdfd; }
+        .option { flex: 1; display: flex; align-items: center; cursor: pointer; font-size: 14px; transition: 0.2s; padding: 5px; }
+        .option:hover { color: var(--primary); }
+        .option input { margin-right: 12px; transform: scale(1.2); cursor: pointer; }
+        .vs { font-weight: bold; color: #94a3b8; font-size: 11px; margin: 0 15px; }
+        button { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 30px; transition: 0.3s; }
+        button:hover { background: #1d4ed8; transform: translateY(-2px); }
+        
+        /* Result Section */
+        #resultBox { display: none; }
+        .type-badge { font-size: 72px; font-weight: 800; color: var(--primary); text-align: center; letter-spacing: 4px; margin: 10px 0; }
+        .card { background: #f1f5f9; padding: 20px; border-radius: 8px; margin-top: 20px; }
+        .card h3 { margin-top: 0; color: var(--primary); border-bottom: 2px solid #cbd5e1; padding-bottom: 5px; }
+        ul { padding-left: 20px; }
+        li { margin-bottom: 8px; }
+        .career { color: #059669; font-weight: bold; font-size: 1.1em; }
+
+        @media (max-width: 600px) {
+            .q-row { flex-direction: column; align-items: flex-start; }
+            .vs { margin: 10px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div id="quizSection">
+        <h1>Tes MBTI</h1>
+        <p style="text-align: center; color: #64748b;">Analisis Kecenderungan Kepribadian Profesional</p>
+        
+        <div class="instruction">
+            <strong>Petunjuk:</strong> Pilih salah satu pernyataan yang paling menggambarkan diri Anda secara alami. Jangan berpikir terlalu lama, gunakan intuisi pertama Anda.
+        </div>
+
+        <form id="mbtiForm">
+            <div id="questions"></div>
+            <button type="button" onclick="processResult()">Dapatkan Hasil Analisis</button>
+        </form>
+    </div>
+
+    <div id="resultBox">
+        <h2 style="text-align: center;">Profil Kepribadian Anda:</h2>
+        <div class="type-badge" id="mbtiType"></div>
+        
+        <div class="card">
+            <h3>Siapa Anda?</h3>
+            <p id="desc"></p>
+        </div>
+
+        <div class="card">
+            <h3>Kekuatan Utama</h3>
+            <ul id="strengthsList"></ul>
+        </div>
+
+        <div class="card">
+            <h3>Hal yang Perlu Dikembangkan</h3>
+            <ul id="weaknessList"></ul>
+        </div>
+
+        <div class="card">
+            <h3>Karier yang Cocok</h3>
+            <p class="career" id="careerPath"></p>
+        </div>
+
+        <button onclick="location.reload()" style="background: #64748b;">Ulangi Tes</button>
+    </div>
+</div>
+
+<script>
+    const mbtiData = {
+        "ISTJ": { desc: "Anda adalah individu yang praktis, tertib, dan sangat bertanggung jawab. Anda menyukai fakta, prosedur, dan menghargai tradisi serta kesetiaan.", strengths: ["Sangat detail dan teliti", "Dapat diandalkan", "Mampu menciptakan keteraturan"], weaknesses: ["Kaku terhadap perubahan", "Sering mengabaikan perasaan orang", "Terlalu menyalahkan diri sendiri"], jobs: "Akuntan, Manajer Operasional, Polisi, Auditor, Hakim." },
+        "ISFJ": { desc: "Anda sangat hangat, setia, dan penuh perhatian. Anda memiliki ingatan yang kuat terhadap detail orang lain dan senang melayani.", strengths: ["Sangat suportif", "Sabar dan loyal", "Pekerja keras yang praktis"], weaknesses: ["Terlalu memendam perasaan", "Sulit menerima perubahan", "Sering mengabaikan kebutuhan sendiri"], jobs: "Perawat, Guru, Pekerja Sosial, Administrasi, Konselor." },
+        "INFJ": { desc: "Anda adalah visioner yang idealis. Anda selalu mencari makna mendalam dalam hidup dan sangat peduli pada kemanusiaan.", strengths: ["Wawasan luas dan kreatif", "Sangat empatik", "Memiliki prinsip yang kuat"], weaknesses: ["Sensitif terhadap kritik", "Perfeksionis berlebihan", "Mudah lelah secara emosional"], jobs: "Psikolog, Penulis, Konselor, Guru, Seniman." },
+        "INTJ": { desc: "Pemikir strategis yang sangat mandiri. Anda melihat pola dalam segala hal dan selalu memiliki rencana cadangan untuk masa depan.", strengths: ["Pemikiran analitis tajam", "Sangat mandiri", "Percaya diri tinggi"], weaknesses: ["Cenderung dingin/kurang empati", "Sangat kritis terhadap orang lain", "Kurang sabar dengan aturan yang tidak logis"], jobs: "Ilmuwan, Arsitek Sistem, Analis Bisnis, Insinyur, Programmer." },
+        "ISTP": { desc: "Pengamat yang tenang dan teknis. Anda suka memecahkan masalah dengan cara yang efisien dan tenang dalam situasi krisis.", strengths: ["Sangat praktis", "Tenang dalam tekanan", "Cepat tanggap dan logis"], weaknesses: ["Cepat bosan", "Sulit berkomitmen", "Cenderung mengambil risiko tanpa rencana"], jobs: "Teknisi, Pilot, Mekanik, Atlet, Ahli Forensik." },
+        "ISFP": { desc: "Artistik dan sensitif. Anda menikmati momen saat ini dan memiliki kepekaan estetika yang tinggi terhadap dunia sekitar.", strengths: ["Sangat artistik", "Pikiran terbuka", "Hangat dan fleksibel"], weaknesses: ["Mudah stres", "Terlalu kompetitif secara tersembunyi", "Sulit membuat rencana jangka panjang"], jobs: "Desainer Grafis, Fotografer, Dokter Hewan, Musisi, Seniman." },
+        "INFP": { desc: "Idealis sejati yang teguh pada nilai-nilai batin. Anda sangat kreatif dan selalu ingin membantu orang lain mencapai potensi terbaiknya.", strengths: ["Empati yang sangat dalam", "Kreatif dan orisinal", "Dedikasi tinggi pada prinsip"], weaknesses: ["Terlalu naif", "Terlalu mengambil hati (baper)", "Sulit mengolah data teknis murni"], jobs: "Penulis, Editor, Aktivis, Psikolog, Human Resources." },
+        "INTP": { desc: "Pemikir bebas yang logis. Anda lebih tertarik pada teori dan ide abstrak daripada sekadar interaksi sosial sehari-hari.", strengths: ["Sangat obyektif dan analitis", "Imajinasi luas", "Cepat belajar konsep baru"], weaknesses: ["Kurang peka sosial", "Mudah ragu-ragu", "Mengabaikan detail praktis"], jobs: "Peneliti, Analis Data, Filsuf, Programmer, Fisikawan." },
+        "ESTP": { desc: "Sangat enerjik dan berorientasi pada tindakan. Anda suka tantangan, risiko, dan tidak suka membuang waktu untuk teori.", strengths: ["Persuasif dan berani", "Sangat praktis", "Pintar bergaul"], weaknesses: ["Tidak sabaran", "Cenderung tidak peka", "Sering melanggar aturan"], jobs: "Sales, Pengusaha, Pialang, Atlet Profesional, Manajer Pemasaran." },
+        "ESFP": { desc: "Pecinta kehidupan yang spontan. Anda membuat lingkungan menjadi ceria dan sangat menikmati bekerja dalam tim yang interaktif.", strengths: ["Optimis dan ramah", "Sangat praktis", "Keterampilan interpersonal yang hebat"], weaknesses: ["Sulit fokus pada hal serius", "Mudah stres karena konflik", "Buruk dalam perencanaan keuangan/masa depan"], jobs: "Event Organizer, Public Relations, Aktor, Tour Guide." },
+        "ENFP": { desc: "Sangat antusias dan kreatif. Anda melihat kemungkinan di mana saja dan sangat pandai menginspirasi orang lain.", strengths: ["Sangat kreatif", "Penuh energi", "Komunikator yang ulung"], weaknesses: ["Terlalu memikirkan pendapat orang", "Mudah bosan", "Sulit fokus pada detail teknis"], jobs: "Creative Director, Reporter, Konsultan, Motivator." },
+        "ENTP": { desc: "Cerdas dan senang berdebat untuk menguji ide. Anda adalah pemecah masalah yang inovatif dan membenci rutinitas.", strengths: ["Inovatif", "Cepat tanggap", "Percaya diri tinggi"], weaknesses: ["Suka mendebat hal kecil", "Kurang toleran", "Sering mematikan rencana sebelum selesai"], jobs: "Pengacara, Analis Politik, Entrepreneur, Penemu, Konsultan." },
+        "ESTJ": { desc: "Pengatur yang hebat dan tegas. Anda sangat fokus pada efisiensi, hasil nyata, dan menjaga agar segala sesuatu berjalan sesuai aturan.", strengths: ["Sangat terorganisir", "Jujur dan langsung", "Setia dan berdedikasi"], weaknesses: ["Kaku dan menghakimi", "Sulit beradaptasi dengan cara baru", "Kurang peka secara emosional"], jobs: "Eksekutif, Manajer Proyek, Militer, Polisi, Administrator." },
+        "ESFJ": { desc: "Sangat sosial dan kooperatif. Anda senang menjaga keharmonisan kelompok dan dihargai karena kontribusi praktis Anda.", strengths: ["Sangat bertanggung jawab", "Peka pada kebutuhan orang lain", "Pandai berorganisasi"], weaknesses: ["Terlalu butuh pujian", "Sangat takut konflik", "Kaku pada perubahan"], jobs: "Guru, Perawat, Konselor, Manajer Kantor, Customer Service." },
+        "ENFJ": { desc: "Pemimpin yang karismatik dan inspiratif. Anda sangat peka terhadap emosi orang lain dan mampu membawa perubahan positif.", strengths: ["Sangat persuasif", "Karismatik", "Sangat empatik dan toleran"], weaknesses: ["Terlalu mengorbankan diri sendiri", "Mudah stres jika rencana gagal", "Sangat membenci konflik"], jobs: "Motivator, HR Manager, Koordinator NGO, Politisi, Guru." },
+        "ENTJ": { desc: "Pemimpin alami yang visioner. Anda sangat mahir menyusun strategi jangka panjang dan menggerakkan orang untuk mencapai target besar.", strengths: ["Sangat efisien", "Pemikir strategis", "Percaya diri dan berwibawa"], weaknesses: ["Keras kepala", "Tidak sabar dengan ketidakefisienan", "Cenderung dominan/dingin"], jobs: "CEO, Manajer Puncak, Konsultan Bisnis, Pengacara, Analis Keuangan." }
+    };
+
+    // Data 60 Soal (Acak)
+    const questions = [
+        {a: "Memilih komunikasi dengan menulis", b: "Memilih komunikasi dengan berbicara", cat: "I", alt: "E"},
+        {a: "Ide dengan merenungkan", b: "Ide dengan mendiskusikan", cat: "I", alt: "E"},
+        {a: "Dunia internal (memori, ide)", b: "Dunia eksternal (kegiatan, orang)", cat: "I", alt: "E"},
+        {a: "Fokus hobi mendalam", b: "Fokus hobi meluas", cat: "I", alt: "E"},
+        {a: "Tertutup dan mandiri", b: "Sosial dan ekspresif", cat: "I", alt: "E"},
+        {a: "Aktivitas sosial melelahkan", b: "Aktivitas sosial bersemangat", cat: "I", alt: "E"},
+        {a: "Sendirian menyenangkan", b: "Sendirian membosankan", cat: "I", alt: "E"},
+        {a: "Inisiatif jika terpaksa", b: "Inisiatif tinggi", cat: "I", alt: "E"},
+        {a: "Tempat tenang", b: "Tempat ramai", cat: "I", alt: "E"},
+        {a: "Berpikir sebelum bertindak", b: "Bertindak tanpa pikir lama", cat: "I", alt: "E"},
+        {a: "Simpan semangat di hati", b: "Ekspresikan semangat", cat: "I", alt: "E"},
+        {a: "Komunikasi perorangan", b: "Komunikasi kelompok", cat: "I", alt: "E"},
+        {a: "Komunikasi tidak langsung", b: "Komunikasi tatap muka", cat: "I", alt: "E"},
+        {a: "Ide matang baru bicara", b: "Bangun ide saat bicara", cat: "I", alt: "E"},
+        {a: "Berhati-hati & kaku", b: "Spontan & fleksibel", cat: "I", alt: "E"},
+        {a: "Detail ke gambaran besar", b: "Gambaran umum ke detail", cat: "S", alt: "N"},
+        {a: "Langkah praktis hari ini", b: "Visi masa depan & konsep", cat: "S", alt: "N"},
+        {a: "Pengalaman sebagai pedoman", b: "Imajinasi sebagai pedoman", cat: "S", alt: "N"},
+        {a: "SOP sangat membantu", b: "SOP sangat membosankan", cat: "S", alt: "N"},
+        {a: "Prosedural & tradisional", b: "Bebas dan dinamis", cat: "S", alt: "N"},
+        {a: "Fakta lebih penting", b: "Ide inspiratif lebih penting", cat: "S", alt: "N"},
+        {a: "Kontinuitas & stabilitas", b: "Perubahan & variasi", cat: "S", alt: "N"},
+        {a: "Sangat terperinci (step by step)", b: "Tanpa urutan yang kaku", cat: "S", alt: "N"},
+        {a: "Kesimpulan hati-hati", b: "Kesimpulan naluri (cepat)", cat: "S", alt: "N"},
+        {a: "Klarifikasi sebelum praktek", b: "Paham saat mempraktekkan", cat: "S", alt: "N"},
+        {a: "Fokus pada masa kini", b: "Fokus pada masa depan", cat: "S", alt: "N"},
+        {a: "Ingat detail secara spesifik", b: "Ingat detail jika ada polanya", cat: "S", alt: "N"},
+        {a: "Sangat praktis", b: "Sangat konseptual", cat: "S", alt: "N"},
+        {a: "Gunakan skill yang dikuasai", b: "Tantangan kuasai skill baru", cat: "S", alt: "N"},
+        {a: "Cara yang sudah terbukti", b: "Cara unik yang belum dicoba", cat: "S", alt: "N"},
+        {a: "Bersifat obyektif", b: "Bersifat subyektif", cat: "T", alt: "F"},
+        {a: "Penjelasan masuk akal", b: "Penjelasan menyentuh hati", cat: "T", alt: "F"},
+        {a: "Fokus pada tugas utama", b: "Fokus pada hubungan manusia", cat: "T", alt: "F"},
+        {a: "Logika dan aturan", b: "Perasaan dan keharmonisan", cat: "T", alt: "F"},
+        {a: "Tujuan dahulu baru sepakat", b: "Kesepakatan dulu baru jalan", cat: "T", alt: "F"},
+        {a: "Hargai skill teknis orang", b: "Hargai sifat personal orang", cat: "T", alt: "F"},
+        {a: "Perasaan itu tidak profesional", b: "Kaku pada aturan itu kejam", cat: "T", alt: "F"},
+        {a: "Yang penting tujuan tercapai", b: "Yang penting harmoni terjaga", cat: "T", alt: "F"},
+        {a: "Cenderung mempertanyakan", b: "Cenderung mengakomodasi", cat: "T", alt: "F"},
+        {a: "Kritik untuk memperbaiki", b: "Tolong untuk memperbaiki", cat: "T", alt: "F"},
+        {a: "Standar ditegakkan", b: "Perasaan dihargai", cat: "T", alt: "F"},
+        {a: "Berlaku adil (sama rata)", b: "Berlaku khusus (personal)", cat: "T", alt: "F"},
+        {a: "Sebab akibat itu mutlak", b: "Nilai personal itu penting", cat: "T", alt: "F"},
+        {a: "Sering dianggap keras kepala", b: "Sering dianggap memihak", cat: "T", alt: "F"},
+        {a: "Menganalisa", b: "Berempati", cat: "T", alt: "F"},
+        {a: "Terencana & memiliki deadline", b: "Spontan & mengalir", cat: "J", alt: "P"},
+        {a: "Tidak suka hal mendadak", b: "Perubahan mendadak ok saja", cat: "J", alt: "P"},
+        {a: "Jadwal sangat membantu", b: "Jadwal mengikat & beban", cat: "J", alt: "P"},
+        {a: "Orientasi pada hasil akhir", b: "Orientasi pada proses", cat: "J", alt: "P"},
+        {a: "Fokus pada target", b: "Siap mengubah target", cat: "J", alt: "P"},
+        {a: "Tenang jika sudah diputuskan", b: "Nyaman situasi tetap terbuka", cat: "J", alt: "P"},
+        {a: "Ketidakpastian meresahkan", b: "Ketidakpastian itu seru", cat: "J", alt: "P"},
+        {a: "Last minute itu menyiksa", b: "Last minute memicu potensi", cat: "J", alt: "P"},
+        {a: "Perubahan adalah gangguan", b: "Perubahan adalah tantangan", cat: "J", alt: "P"},
+        {a: "Bertindak sesuai rencana", b: "Bertindak sesuai situasi", cat: "J", alt: "P"},
+        {a: "Hidup harus diatur", b: "Hidup harus mengalir", cat: "J", alt: "P"},
+        {a: "Daftar checklist itu penting", b: "Checklist itu beban", cat: "J", alt: "P"},
+        {a: "Puas jika rencana terlaksana", b: "Puas jika adaptif", cat: "J", alt: "P"},
+        {a: "Atur orang dengan aturan", b: "Biarkan orang bebas", cat: "J", alt: "P"},
+        {a: "Teguh pada pendirian", b: "Bisa berubah sesuai kondisi", cat: "J", alt: "P"}
+    ];
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById('questions');
+        shuffle(questions);
+        questions.forEach((q, i) => {
+            container.innerHTML += `
+                <div class="q-row">
+                    <span style="font-weight:bold; width:30px; color:#cbd5e1">${i+1}.</span>
+                    <label class="option"><input type="radio" name="q${i}" value="${q.cat}" required> ${q.a}</label>
+                    <span class="vs">ATAU</span>
+                    <label class="option"><input type="radio" name="q${i}" value="${q.alt}"> ${q.b}</label>
+                </div>`;
+        });
+    }
+
+    function processResult() {
+        const form = new FormData(document.getElementById('mbtiForm'));
+        let scores = { I:0, E:0, S:0, N:0, T:0, F:0, J:0, P:0 };
+        let answered = 0;
+        for (let v of form.values()) { scores[v]++; answered++; }
+
+        if (answered < 60) { alert("Harap isi semua 60 soal!"); return; }
+
+        let res = (scores.I >= scores.E ? "I" : "E") + 
+                  (scores.S >= scores.N ? "S" : "N") + 
+                  (scores.T >= scores.F ? "T" : "F") + 
+                  (scores.J >= scores.P ? "J" : "P");
+
+        const data = mbtiData[res];
+        document.getElementById('quizSection').style.display = 'none';
+        document.getElementById('resultBox').style.display = 'block';
+        document.getElementById('mbtiType').innerText = res;
+        document.getElementById('desc').innerText = data.desc;
+        document.getElementById('careerPath').innerText = data.jobs;
+
+        const sList = document.getElementById('strengthsList');
+        const wList = document.getElementById('weaknessList');
+        sList.innerHTML = ""; wList.innerHTML = "";
+        data.strengths.forEach(s => sList.innerHTML += `<li>${s}</li>`);
+        data.weaknesses.forEach(w => wList.innerHTML += `<li>${w}</li>`);
+        window.scrollTo(0,0);
+    }
+
+    renderQuestions();
+</script>
+</body>
+</html>
